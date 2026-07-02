@@ -1,0 +1,8 @@
+{
+  "name": "Remix: PROSECURITY.AZ",
+  "description": "Enterprise-level Security Equipment E-Commerce Platform specializing in CCTV, access control, fire alarms, and network security systems.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

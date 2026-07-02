@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with role details",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "fullName": { "type": "string" },
+        "role": { "type": "string", "enum": ["customer", "dealer", "admin"] },
+        "phone": { "type": "string" },
+        "companyName": { "type": "string" },
+        "isApprovedDealer": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "email", "fullName", "role", "isActive", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "E-Commerce security product",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "object" },
+        "code": { "type": "string" },
+        "brand": { "type": "string" },
+        "category": { "type": "string" },
+        "retailPrice": { "type": "number" },
+        "dealerPrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "badge": { "type": "string", "enum": ["new", "sale", "hot", "featured"] },
+        "images": { "type": "array" },
+        "description": { "type": "object" },
+        "specifications": { "type": "array" },
+        "variants": { "type": "array" }
+      },
+      "required": ["id", "name", "code", "brand", "category", "retailPrice", "dealerPrice", "stock", "images", "description", "specifications"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product category",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "object" },
+        "description": { "type": "object" },
+        "icon": { "type": "string" }
+      },
+      "required": ["id", "name", "description", "icon"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer or Dealer Order",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "customerRole": { "type": "string" },
+        "items": { "type": "array" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "completed", "cancelled"] },
+        "createdAt": { "type": "string" },
+        "channel": { "type": "string", "enum": ["whatsapp", "web"] }
+      },
+      "required": ["id", "customerName", "customerPhone", "customerRole", "items", "totalAmount", "status", "createdAt", "channel"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Blog post content",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "object" },
+        "content": { "type": "object" },
+        "excerpt": { "type": "object" },
+        "category": { "type": "string" },
+        "image": { "type": "string" },
+        "author": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "title", "content", "excerpt", "category", "image", "author", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "System activity logs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "userEmail": { "type": "string" }
+      },
+      "required": ["action", "details", "timestamp"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global settings",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string" },
+        "phone": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "email": { "type": "string" },
+        "address": { "type": "object" },
+        "workingHours": { "type": "object" },
+        "instagram": { "type": "string" },
+        "tiktok": { "type": "string" },
+        "facebook": { "type": "string" },
+        "youtube": { "type": "string" },
+        "heroTitleAz": { "type": "string" },
+        "heroSubtitleAz": { "type": "string" },
+        "homeBannerUrl": { "type": "string" },
+        "homePromoTextAz": { "type": "string" }
+      },
+      "required": ["companyName", "phone", "whatsapp", "email", "address", "workingHours", "instagram", "tiktok"]
+    }
+  },
+  "firestore": {
+    "users": {
+      "schema": "UserProfile",
+      "description": "Users directory"
+    },
+    "products": {
+      "schema": "Product",
+      "description": "Products list"
+    },
+    "categories": {
+      "schema": "Category",
+      "description": "Categories list"
+    },
+    "orders": {
+      "schema": "Order",
+      "description": "Submitted customer orders"
+    },
+    "blog_posts": {
+      "schema": "BlogPost",
+      "description": "Articles and news posts"
+    },
+    "activity_logs": {
+      "schema": "ActivityLog",
+      "description": "Admin activity tracking logs"
+    },
+    "settings": {
+      "schema": "SiteSettings",
+      "description": "Global settings document"
+    }
+  }
+}

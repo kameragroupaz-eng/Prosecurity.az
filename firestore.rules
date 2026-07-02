@@ -1,0 +1,190 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- REUSABLE SECURITY PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true || 
+        request.auth.token.email == 'admin@prosecurity.az' || 
+        request.auth.token.email == 'kameragroup.az@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'admin@prosecurity.az' || 
+        request.auth.token.email == 'kameragroup.az@gmail.com' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() <= 256 &&
+             data.fullName is string && data.fullName.size() <= 256 &&
+             data.role is string && (data.role == 'customer' || data.role == 'dealer' || data.role == 'admin') &&
+             data.isActive is bool &&
+             data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidProduct(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.code is string && data.code.size() <= 128 &&
+             data.brand is string && data.brand.size() <= 128 &&
+             data.category is string && data.category.size() <= 128 &&
+             data.retailPrice is number && data.retailPrice >= 0 &&
+             data.dealerPrice is number && data.dealerPrice >= 0 &&
+             data.stock is number && data.stock >= 0 &&
+             data.images is list && data.images.size() <= 10 &&
+             data.description is map &&
+             data.specifications is list;
+    }
+
+    function isValidCategory(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.name is map &&
+             data.description is map &&
+             data.icon is string && data.icon.size() <= 128;
+    }
+
+    function isValidOrder(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.customerName is string && data.customerName.size() <= 256 &&
+             data.customerPhone is string && data.customerPhone.size() <= 64 &&
+             data.customerRole is string && (data.customerRole == 'customer' || data.customerRole == 'dealer' || data.customerRole == 'admin') &&
+             data.items is list && data.items.size() > 0 && data.items.size() <= 100 &&
+             data.totalAmount is number && data.totalAmount >= 0 &&
+             data.status is string && (data.status == 'pending' || data.status == 'completed' || data.status == 'cancelled') &&
+             data.createdAt is string && data.createdAt.size() <= 64 &&
+             data.channel is string && (data.channel == 'whatsapp' || data.channel == 'web');
+    }
+
+    function isValidBlogPost(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.title is map &&
+             data.content is map &&
+             data.excerpt is map &&
+             data.category is string && data.category.size() <= 128 &&
+             data.image is string && data.image.size() <= 512 &&
+             data.author is string && data.author.size() <= 128 &&
+             data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidActivityLog(data) {
+      return data.action is string && data.action.size() <= 256 &&
+             data.details is string && data.details.size() <= 2048 &&
+             data.timestamp is string && data.timestamp.size() <= 64;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.companyName is string && data.companyName.size() <= 128 &&
+             data.phone is string && data.phone.size() <= 64 &&
+             data.whatsapp is string && data.whatsapp.size() <= 64 &&
+             data.email is string && data.email.size() <= 256 &&
+             data.address is map &&
+             data.workingHours is map &&
+             data.instagram is string && data.instagram.size() <= 256 &&
+             data.tiktok is string && data.tiktok.size() <= 256;
+    }
+
+    // --- COLLECTION RULES MATCHING ---
+
+    // 1. Users Collection
+    match /users/{userId} {
+      allow read: if isSignedIn() && (userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && 
+                    isValidId(userId) && 
+                    userId == request.auth.uid && 
+                    isValidUserProfile(incoming()) &&
+                    incoming().role == 'customer' &&
+                    (!incoming().keys().hasAll(['isApprovedDealer']) || incoming().isApprovedDealer != true);
+      allow update: if (
+        isAdmin() || (
+          isSignedIn() && 
+          isValidId(userId) && 
+          userId == request.auth.uid && 
+          isValidUserProfile(incoming()) &&
+          incoming().role == existing().role &&
+          (!existing().keys().hasAll(['isApprovedDealer']) || incoming().isApprovedDealer == existing().isApprovedDealer)
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 2. Products Collection
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 3. Categories Collection
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 4. Orders Collection
+    match /orders/{orderId} {
+      allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(orderId) && 
+                    isValidOrder(incoming()) &&
+                    (!isSignedIn() || !incoming().keys().hasAll(['userId']) || incoming().userId == request.auth.uid);
+      allow update: if (
+        isAdmin() || (
+          isSignedIn() && 
+          resource.data.userId == request.auth.uid &&
+          isValidOrder(incoming()) &&
+          existing().status == 'pending' &&
+          incoming().status == 'cancelled' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 5. Blog Posts Collection
+    match /blog_posts/{postId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 6. Activity Logs Collection
+    match /activity_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isValidId(logId) && isValidActivityLog(incoming());
+      allow update, delete: if false;
+    }
+
+    // 7. Site Settings Collection
+    match /settings/{settingsId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
